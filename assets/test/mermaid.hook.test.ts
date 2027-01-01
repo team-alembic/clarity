@@ -44,3 +44,17 @@ describe("render", () => {
     expect(hook.el.querySelector("svg").getAttribute("preserveAspectRatio")).toBe("xMidYMid meet");
   });
 });
+
+it("does not offer the previous source if rendering the next graph fails", async () => {
+  const hook = hookFor("failed-update");
+  await hook.render();
+  const original = hook.el.dataset.graph;
+  const mermaid = (await import("mermaid")).default;
+  vi.mocked(mermaid.render).mockRejectedValueOnce(new Error("parse error"));
+  hook.el.dataset.graph = "unrenderable";
+  await expect(hook.render()).rejects.toThrow("parse error");
+  expect(hook.el.querySelector(".diagram-downloads").hidden).toBe(true);
+  hook.el.dataset.graph = original;
+  await hook.render();
+  expect(hook.el.querySelector(".diagram-downloads").hidden).toBe(false);
+});

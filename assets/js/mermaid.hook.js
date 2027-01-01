@@ -1,3 +1,4 @@
+import { addDownloads } from "./diagram-downloads";
 import { panZoom } from "./pan-zoom";
 import { onThemeChange, getCurrentTheme } from "./theme";
 import { cacheKey, getSvg, putSvg } from "./svg-cache";
@@ -33,6 +34,7 @@ export default {
   },
 
   destroyed() {
+    this.pendingKey = null;
     if (this.unsubscribeThemeChange) {
       this.unsubscribeThemeChange();
     }
@@ -49,6 +51,9 @@ export default {
     const mermaidTheme = getMermaidTheme(getCurrentTheme());
     const graph = this.el.dataset.graph;
     const key = cacheKey(this.el.id, mermaidTheme, graph);
+    this.pendingKey = key;
+    const downloads = this.el.querySelector(":scope > .diagram-downloads");
+    if (downloads) downloads.hidden = key !== this.renderedKey;
     if (key === this.renderedKey) return;
 
     let svgRaw = getSvg(key);
@@ -59,10 +64,12 @@ export default {
       putSvg(key, svgRaw);
     }
 
+    if (this.pendingKey !== key) return;
     this.renderedKey = key;
     this.el.innerHTML = svgRaw;
 
     const svg = this.el.querySelector("svg");
+    addDownloads(this.el, svg, "mmd");
 
     svg.setAttribute("width", "100%");
     svg.setAttribute("height", "100%");

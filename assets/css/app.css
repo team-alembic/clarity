@@ -290,6 +290,16 @@ pre:is([phx-hook="Mermaid"], [phx-hook="Viz"]) {
   @apply border-base-light-300 bg-white/90 dark:border-base-dark-600 dark:bg-base-dark-800/90;
 }
 
+.diagram-downloads {
+  @apply absolute top-2 right-2 flex gap-1 font-sans;
+}
+
+.diagram-downloads button {
+  @apply cursor-pointer rounded border px-2 py-1 text-xs font-medium;
+  @apply border-base-light-300 bg-white text-base-light-600 hover:text-base-light-900;
+  @apply dark:border-base-dark-600 dark:bg-base-dark-800 dark:text-base-dark-300 dark:hover:text-base-dark-100;
+}
+
 @keyframes clarity-fade-in {
   from {
     opacity: 0;
