@@ -45,16 +45,50 @@ describe("render", () => {
   });
 });
 
-it("does not offer the previous source if rendering the next graph fails", async () => {
+it("restores the picture and its downloads after a failed tab change", async () => {
   const hook = hookFor("failed-update");
   await hook.render();
   const original = hook.el.dataset.graph;
   const mermaid = (await import("mermaid")).default;
-  vi.mocked(mermaid.render).mockRejectedValueOnce(new Error("parse error"));
+  vi.mocked(mermaid.render).mockImplementationOnce(async () => {
+    // Mermaid can remove the previous SVG before discovering a parse error.
+    hook.el.querySelector(":scope > svg")?.remove();
+    throw new Error("parse error");
+  });
   hook.el.dataset.graph = "unrenderable";
   await expect(hook.render()).rejects.toThrow("parse error");
-  expect(hook.el.querySelector(".diagram-downloads").hidden).toBe(true);
+  expect(hook.el.querySelector(".diagram-downloads")).toBeNull();
+  expect(hook.el.querySelector('[role="alert"]')).toBeTruthy();
+
   hook.el.dataset.graph = original;
   await hook.render();
+  expect(hook.el.querySelector('[role="alert"]')).toBeNull();
+  expect(hook.el.querySelector(":scope > svg")).toBeTruthy();
+  expect(hook.el.querySelectorAll(".diagram-downloads button")).toHaveLength(2);
+});
+
+it("keeps a cached diagram when the tab just left finishes rendering late", async () => {
+  const hook = hookFor("quick-switch");
+  const mermaid = (await import("mermaid")).default;
+  const render = vi.mocked(mermaid.render);
+  await hook.render();
+  const original = hook.el.dataset.graph;
+  const id = render.mock.lastCall![0];
+  let finish!: () => void;
+  const next = new Promise<void>((resolve) => { finish = resolve; });
+  render.mockImplementationOnce(async (renderId) => {
+    await next;
+    if (renderId === id) hook.el.querySelector(":scope > svg")?.remove();
+    return { svg: "<svg>stale</svg>", diagramType: "flowchart" };
+  });
+  hook.el.dataset.graph = "flowchart TD; A-->B";
+  const pending = hook.render();
+  await vi.waitFor(() => expect(render.mock.lastCall![1]).toBe(hook.el.dataset.graph));
+  hook.el.dataset.graph = original;
+  await hook.render();
+  finish();
+  await pending;
+  expect(hook.el.querySelector(":scope > svg")).toBeTruthy();
+  expect(hook.el.textContent).not.toContain("stale");
   expect(hook.el.querySelector(".diagram-downloads").hidden).toBe(false);
 });

@@ -1,4 +1,4 @@
-import { addDownloads } from "./diagram-downloads";
+import { addDownloads, showDiagramError } from "./diagram-downloads";
 import { panZoom } from "./pan-zoom";
 import { onThemeChange, getCurrentTheme } from "./theme";
 import { cacheKey, getSvg, putSvg } from "./svg-cache";
@@ -16,6 +16,7 @@ const loadMermaid = () =>
 const initialize = (mermaid, theme) =>
   mermaid.initialize({
     startOnLoad: false,
+    suppressErrorRendering: true,
     securityLevel: "loose",
     theme,
     flowchart: {
@@ -58,9 +59,18 @@ export default {
 
     let svgRaw = getSvg(key);
     if (!svgRaw) {
-      const mermaid = await loadMermaid();
-      initialize(mermaid, mermaidTheme);
-      ({ svg: svgRaw } = await mermaid.render(`${this.el.id}_content`, graph));
+      try {
+        const mermaid = await loadMermaid();
+        if (this.pendingKey !== key) return;
+        initialize(mermaid, mermaidTheme);
+        // Mermaid removes any mounted SVG with the same ID when a queued
+        // render starts. Keep different tabs and themes in separate IDs.
+        const id = `clarity-${key.replace(":", "-")}`;
+        ({ svg: svgRaw } = await mermaid.render(id, graph));
+      } catch (error) {
+        showDiagramError(this, key);
+        throw error;
+      }
       putSvg(key, svgRaw);
     }
 

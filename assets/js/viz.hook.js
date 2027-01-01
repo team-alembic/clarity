@@ -1,4 +1,4 @@
-import { addDownloads } from "./diagram-downloads";
+import { addDownloads, showDiagramError } from "./diagram-downloads";
 import { panZoom } from "./pan-zoom";
 import { applyHints } from "./tooltip.hook";
 import { cacheKey, getSvg, putSvg } from "./svg-cache";
@@ -37,7 +37,13 @@ export default {
     if (downloads) downloads.hidden = key !== this.renderedKey;
     if (key === this.renderedKey) return;
 
-    const svg = await this.svgFor(key, graph);
+    let svg;
+    try {
+      svg = await this.svgFor(key, graph);
+    } catch (error) {
+      showDiagramError(this, key);
+      throw error;
+    }
     if (this.pendingKey !== key) return;
     this.renderedKey = key;
     addDownloads(this.el, svg, "dot");

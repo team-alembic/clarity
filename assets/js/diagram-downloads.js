@@ -42,7 +42,20 @@ function download(name, content, type) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// A failed replacement must not leave the previous tab's drawing or controls
+// behind. Clear the key too so returning to that tab remounts its cached SVG.
+export function showDiagramError(hook, key) {
+  if (hook.pendingKey !== key) return;
+  hook.renderedKey = null;
+  if (hook.onResize) window.removeEventListener("resize", hook.onResize);
+  const message = document.createElement("span");
+  message.setAttribute("role", "alert");
+  message.textContent = "Could not render this diagram.";
+  hook.el.replaceChildren(message);
+}
+
 export function addDownloads(el, svg, extension) {
+  el.querySelector(':scope > [role="alert"]')?.remove();
   const source = el.dataset.graph;
   const drawing = standalone(svg);
   const tools = document.createElement("div");
