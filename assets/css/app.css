@@ -274,9 +274,13 @@
 }
 
 /* A diagram is empty until its hook has rendered it; say so, after a moment. */
+pre:is([phx-hook="Mermaid"], [phx-hook="Viz"]):empty::before,
+pre:is([phx-hook="Mermaid"], [phx-hook="Viz"]) > [role="alert"] {
+  @apply flex h-full min-h-32 items-center justify-center font-sans text-sm text-base-light-500 dark:text-base-dark-400;
+}
+
 pre:is([phx-hook="Mermaid"], [phx-hook="Viz"]):empty::before {
   content: "Rendering diagram…";
-  @apply flex h-full min-h-32 items-center justify-center font-sans text-sm text-base-light-500 dark:text-base-dark-400;
   animation: clarity-fade-in 200ms ease-out 400ms both;
 }
 
@@ -288,6 +292,16 @@ pre:is([phx-hook="Mermaid"], [phx-hook="Viz"]) {
 .diagram-controls {
   @apply absolute right-3 bottom-3 flex flex-col gap-px rounded-md border p-0.5 font-sans shadow-sm;
   @apply border-base-light-300 bg-white/90 dark:border-base-dark-600 dark:bg-base-dark-800/90;
+}
+
+.diagram-downloads {
+  @apply absolute top-2 right-2 flex gap-1 font-sans;
+}
+
+.diagram-downloads button {
+  @apply cursor-pointer rounded border px-2 py-1 text-xs font-medium;
+  @apply border-base-light-300 bg-white text-base-light-600 hover:text-base-light-900;
+  @apply dark:border-base-dark-600 dark:bg-base-dark-800 dark:text-base-dark-300 dark:hover:text-base-dark-100;
 }
 
 @keyframes clarity-fade-in {

@@ -54,3 +54,20 @@ describe("render", () => {
     expect(hook.pushEvent).toHaveBeenCalledWith("viz:open", { id: "ash-attribute:demo-x:y" });
   });
 });
+
+it("does not leave another graph on screen if the next DOT source fails", async () => {
+  const hook = hookFor("broken-dot");
+  await hook.render();
+  const original = hook.el.dataset.graph;
+  vi.spyOn(hook, "svgFor").mockRejectedValueOnce(new Error("invalid DOT"));
+  hook.el.dataset.graph = "broken";
+  await expect(hook.render()).rejects.toThrow("invalid DOT");
+  expect(hook.el.querySelector("svg, button")).toBeNull();
+  expect(hook.el.querySelector('[role="alert"]')).toBeTruthy();
+
+  hook.el.dataset.graph = original;
+  await hook.render();
+  expect(hook.el.querySelector('[role="alert"]')).toBeNull();
+  expect(hook.el.querySelectorAll(":scope > svg")).toHaveLength(1);
+  expect(hook.el.querySelectorAll(".diagram-downloads button")).toHaveLength(2);
+});

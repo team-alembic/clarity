@@ -1,3 +1,4 @@
+import { addDownloads, showDiagramError } from "./diagram-downloads";
 import { panZoom } from "./pan-zoom";
 import { applyHints } from "./tooltip.hook";
 import { cacheKey, getSvg, putSvg } from "./svg-cache";
@@ -18,6 +19,7 @@ export default {
     await this.render();
   },
   destroyed() {
+    this.pendingKey = null;
     if (this.onResize) window.removeEventListener("resize", this.onResize);
   },
 
@@ -30,10 +32,21 @@ export default {
       `emit("${this.el.id}", `
     );
     const key = cacheKey(this.el.id, graph);
+    this.pendingKey = key;
+    const downloads = this.el.querySelector(":scope > .diagram-downloads");
+    if (downloads) downloads.hidden = key !== this.renderedKey;
     if (key === this.renderedKey) return;
 
-    const svg = await this.svgFor(key, graph);
+    let svg;
+    try {
+      svg = await this.svgFor(key, graph);
+    } catch (error) {
+      showDiagramError(this, key);
+      throw error;
+    }
+    if (this.pendingKey !== key) return;
     this.renderedKey = key;
+    addDownloads(this.el, svg, "dot");
 
     // A diagram among an overview's sections (data-pan-zoom="false") keeps
     // its own size, shrinking to fit, so scrolling the page over it scrolls.
