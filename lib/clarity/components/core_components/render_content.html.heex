@@ -32,13 +32,19 @@
   <% true -> %>
     <%= case @content.render_static do %>
       <% {:mermaid, content} -> %>
-        <.mermaid graph={content.(content_props)} class="content p-4" id="content-view-mermaid" />
+        <.mermaid
+          graph={content.(content_props)}
+          class="content p-4"
+          id="content-view-mermaid"
+          data-download-name={@content.id}
+        />
       <% {:viz, content} -> %>
         <.viz
           graph={content.(content_props)}
           tooltips={Clarity.Tooltip.hints(Clarity.Graph.vertices(@zoom_graph))}
           class="content p-4"
           id="content-view-viz"
+          data-download-name={@content.id}
         />
       <% {:markdown, content} -> %>
         <section class="content w-full flex justify-center">

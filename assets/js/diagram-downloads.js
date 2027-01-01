@@ -45,7 +45,6 @@ function download(name, content, type) {
 export function addDownloads(el, svg, extension) {
   const source = el.dataset.graph;
   const drawing = standalone(svg);
-  const name = el.id.replace(/[^a-z0-9_-]+/gi, "-") || "diagram";
   const tools = document.createElement("div");
   tools.className = "diagram-downloads";
   for (const [label, suffix, text, type] of [
@@ -57,7 +56,12 @@ export function addDownloads(el, svg, extension) {
     button.textContent = label;
     button.setAttribute("aria-label", `Download diagram ${label}`);
     button.dataset.tooltipText = `Download .${suffix}`;
-    button.addEventListener("click", () => download(`${name}.${suffix}`, text, type));
+    button.addEventListener("click", () => {
+      // LiveView reuses the same element for different tabs, even for identical graphs.
+      const id = el.dataset.downloadName || el.id;
+      const name = id.replace(/[^a-z0-9_-]+/gi, "-").slice(0, 160) || "diagram";
+      download(`${name}.${suffix}`, text, type);
+    });
     tools.append(button);
   }
   el.querySelector(":scope > .diagram-downloads")?.remove();

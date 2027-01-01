@@ -45,6 +45,26 @@ describe("diagram downloads", () => {
     }
   });
 
+  it("pairs the source and drawing by tab when LiveView reuses the same graph", () => {
+    const el = diagram("content-view-mermaid", "graph TD; A-->B");
+    el.dataset.downloadName = "architecture";
+    const names: string[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      names.push(this.download);
+    });
+    const create = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:sample");
+    try {
+      addDownloads(el, el.querySelector("svg")!, "mmd");
+      el.querySelectorAll("button").forEach((b) => b.click());
+      el.dataset.downloadName = "orders/overview";
+      el.querySelectorAll("button").forEach((b) => b.click());
+      expect(names).toEqual(["architecture.svg", "architecture.mmd", "orders-overview.svg", "orders-overview.mmd"]);
+    } finally {
+      create.mockRestore();
+      click.mockRestore();
+    }
+  });
+
   it("keeps labels and internal markers without active content or external references", () => {
     const svg = diagram("unsafe", "").querySelector("svg")!;
     svg.innerHTML = '<a href="https://example.org"><text onclick="run()">Hello</text></a>' +
